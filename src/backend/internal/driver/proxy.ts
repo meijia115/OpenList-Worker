@@ -42,7 +42,7 @@ export interface ProxyDecision {
 
 /**
  * ============================================================================
- * 驱动代理能力 ↔ Go drivers/&lt;name&gt;/meta.go 的对应关系（本文件是唯一真相）
+ * 驱动代理能力 ↔ Go drivers/<name>/meta.go 的对应关系（本文件是唯一真相）
  * ============================================================================
  *
  * 维护本文件时请对照 Go 侧 `driver.Config` 的以下字段：
@@ -317,7 +317,8 @@ export function effectiveWebProxy(storage: any, driver: string): boolean {
 /**
  * 统一的下载模式决策入口（对齐 Go 的 ShouldProxy + webdav_policy）。
  *
- * 决策顺序（对齐 Go：强制代理 > 存储开关 > 路径 > proxy_types > 存储策略 > 直链）：
+ * 决策顺序：
+ *   0. 管理员显式选择 use_proxy_url 且已填写 down_proxy_url → use_proxy_url
  *   1. 驱动强制代理（MustProxy，含 bunny_storage 的条件能力）→ native_proxy
  *   2. 存储级 web_proxy（未配置时取驱动默认）               → native_proxy
  *   3. 请求命中代理前缀（/p、/sd ...）                      → native_proxy
@@ -339,6 +340,19 @@ export function resolveProxyDecision(
   opts: { filename?: string; proxyTypes?: unknown } = {},
 ): ProxyDecision {
   const norm = normalizeDriverName(driver)
+
+  // 管理员显式选择 use_proxy_url 且已填写 down_proxy_url 时，
+  // 优先走 302 跳转到自定义代理地址（即使驱动属于 MustProxy，如 GoogleDrive / Mega_nz）
+  if (
+    getStoragePolicy(storage) === "use_proxy_url" &&
+    getDownProxyUrl(storage)
+  ) {
+    return {
+      mode: "use_proxy_url",
+      needsProxy: true,
+      source: "storage_policy",
+    }
+  }
 
   if (driverMustProxyForStorage(storage, norm)) {
     return { mode: "native_proxy", needsProxy: true, source: "force" }
