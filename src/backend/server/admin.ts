@@ -4900,7 +4900,7 @@ adminRouter.post("/setting/set_thunderx", async (c) => {
 
 adminRouter.post("/setting/reset_token", async (c) => {
   const newToken = generateSecureToken(32)
-  await updateSettingValue(c.env, { token: newToken })
+  await updateSettingValue(c.env, { token: newToken }, 0)
   // 本接口轮换的是 `token` 设置，即**静态 API Token**
   // （pkg/utils.isStaticApiToken 用它比对 `Authorization: Bearer <token>`）。
   //
