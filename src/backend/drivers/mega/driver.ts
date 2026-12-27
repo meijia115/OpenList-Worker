@@ -150,7 +150,8 @@ export class MegaDriver implements StorageDriver {
       sign: node.id,
       type: calcFileType(node.name, node.is_dir),
       raw_url: rawUrl,
-    }
+      ...(node.file_key ? { mega_key: node.file_key } : {}),
+    } as FileItem
   }
 
   async link(
