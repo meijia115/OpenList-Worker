@@ -1306,7 +1306,7 @@ fsRouter.post("/link", async (c) => {
     const driver = await getDriver(resolved.storage.driver, resolved.storage)
     try {
       const item = await driver.get(reqPath, resolved.physical ?? "/")
-    if (item && item.raw_url) {
+      if (item && item.raw_url) {
         const header: Record<string, string[]> = {}
         if (item.raw_url_headers && typeof item.raw_url_headers === "object") {
           for (const [k, v] of Object.entries(item.raw_url_headers)) {
@@ -1315,12 +1315,13 @@ fsRouter.post("/link", async (c) => {
             }
           }
         }
+        const data: Record<string, any> = { url: item.raw_url }
+        if (Object.keys(header).length) data.header = header
+        if ((item as any).mega_key) data.mega_key = (item as any).mega_key
         return c.json({
           code: 200,
           message: "success",
-          data: Object.keys(header).length
-            ? { url: item.raw_url, header }
-            : { url: item.raw_url },
+          data,
         })
       }
     } finally {
